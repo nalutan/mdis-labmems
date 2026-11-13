@@ -1,0 +1,77 @@
+name: mdis
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: DOCKER/Dockerfile
+      target: api
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: sqlite:////data/database.db
+    volumes:
+      - database:/data
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+
+  coleta:
+    build:
+      context: ..
+      dockerfile: DOCKER/Dockerfile
+      target: coleta
+    restart: unless-stopped
+    init: true
+    environment:
+      API_URL: http://api:8000/api/v1/endpoints/post
+      PLC_IP: ${PLC_IP:-192.168.0.50}
+      PLC_RACK: ${PLC_RACK:-0}
+      PLC_SLOT: ${PLC_SLOT:-1}
+      PLC_DB_NUMBER: ${PLC_DB_NUMBER:-7}
+      LOOP_SECONDS: ${LOOP_SECONDS:-1.0}
+    depends_on:
+      api:
+        condition: service_healthy
+
+  algorithms_and_data:
+    build:
+      context: ..
+      dockerfile: DOCKER/Dockerfile
+      target: algorithms_and_data
+    restart: unless-stopped
+    init: true
+    environment:
+      SOM_SENSOR_ENDPOINT: http://api:8000/api/v1/endpoints/?limit=1
+      SOM_ARTIFACT_DIR: /models
+      SOM_FRAME_PATH: /results/som_frame.png
+      SOM_STATUS_PATH: /results/som_status.json
+      SOM_ANOMALY_LOG_PATH: /results/som_anomalies.csv
+      SOM_SAVE_DERIVED: "0"
+    volumes:
+      - ../ALGORITHMS_AND_DATA/MODEL:/models:ro
+      - som_results:/results
+    depends_on:
+      api:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: DOCKER/Dockerfile
+      target: frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  database:
+  som_results:

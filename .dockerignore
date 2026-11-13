@@ -1,0 +1,15 @@
+.git
+**/venv
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+**/*.db
+**/*.sqlite*
+ALGORITHMS_AND_DATA/MODEL
+ALGORITHMS_AND_DATA/som_frame.png
+ALGORITHMS_AND_DATA/som_status.json
+ALGORITHMS_AND_DATA/som_anomalies.csv
